@@ -20,7 +20,7 @@
 #
 # Environment (all optional):
 #   PRUNE_LEVEL        scoped | images | all       (default: scoped)
-#   CONFIRM_PRUNE_ALL  must be 1 for PRUNE_LEVEL=all — it nukes unrelated docker
+#   CONFIRM_PRUNE_ALL  must be 1 for PRUNE_LEVEL=all: it nukes unrelated docker
 #                      work on a shared box
 #   AVOCADO_REPO_URL   feed base URL (default: https://repo.avocadolinux.org,
 #                      avocado-cli's DEFAULT_REPO_URL)
@@ -72,14 +72,14 @@ _rm_exited_avocado_containers() {
 }
 
 # Light reset, run between install and build: drop leftover containers only.
-# Do NOT touch stamps or the lock here — `build` gates on the install stamps
+# Do NOT touch stamps or the lock here. `build` gates on the install stamps
 # (sdk/<arch>/install.stamp) and fails with "dependencies not satisfied"
 # without them, and the volume holds the sysroots build consumes.
 avocado_light_reset() {
   _rm_exited_avocado_containers
 }
 
-# Full reset: stamps + lock entries first (must run while the volume exists —
+# Full reset: stamps + lock entries first (must run while the volume exists;
 # --stamps rm -rf's inside the SDK container), then drop the volume, state
 # file, lockfile and local build dir, then prune per PRUNE_LEVEL.
 # Best-effort throughout; verify_clean is the gate.
@@ -107,7 +107,7 @@ verify_clean() {
 }
 
 # scoped: exited avocado containers + volumes avocado itself considers
-#         abandoned (avocado prune). Never `docker volume prune` — on a dev
+#         abandoned (avocado prune). Never `docker volume prune`: on a dev
 #         box that deletes every other project's sysroot volume.
 # images: also drop all unused images -> forces SDK re-pull (true cold start).
 # all:    docker system prune -af --volumes. Guarded.
@@ -130,7 +130,7 @@ docker_prune() {
   esac
 }
 
-# The SDK image is tagged by release only (sdk:2024, sdk:2026 — there is no
+# The SDK image is tagged by release only (sdk:2024, sdk:2026; there is no
 # sdk:2024-next); channel affects the feed path, not the image.
 sdk_image_exists() {
   docker manifest inspect "docker.io/avocadolinux/sdk:$1" >/dev/null 2>&1
@@ -138,7 +138,7 @@ sdk_image_exists() {
 
 # Fetch URL to FILE. rc 0 = 200, rc 44 = 404 (absent), rc 1 = anything else
 # (network error, 5xx, ...). Callers must treat 1 as "unknown", never as
-# "empty" — otherwise a transient failure silently shrinks coverage and the
+# "empty". Otherwise a transient failure silently shrinks coverage and the
 # sweep goes green on a partial matrix.
 _fetch() {
   local url="$1" out="$2" code
@@ -153,13 +153,13 @@ _fetch() {
 }
 
 # Targets published in RELEASE/CHANNEL, one per line, from the feed's
-# targets.json — the source of truth (the CLI deliberately refuses to
+# targets.json, the source of truth (the CLI deliberately refuses to
 # enumerate targets for supported_targets: '*').
 #   rc 0 + output  = published list;  rc 0 + empty = feed absent (404);
-#   rc 1           = could not determine (fetch/parse error) — abort, don't skip.
+#   rc 1           = could not determine (fetch/parse error): abort, don't skip.
 # Permanent ignore: keys that appear in targets.json but are platforms/tunes,
 # not buildable targets (there is no avocado-sdk-<name> for them; all seen in
-# 2024/edge). This explicit list is the only filter — anything new that is not
+# 2024/edge). This explicit list is the only filter. Anything new that is not
 # a real target fails loudly at install and gets added here. icam-540 is a
 # *board* of jetson-orin-nx and is still built as one via feed_boards; it is
 # only ignored as a top-level target key.
@@ -188,7 +188,7 @@ feed_targets() {
 # packages in the target's -ext repo, one per line. With no board set the CLI
 # resolves {{ avocado.target.board }} to the target itself, so when the -ext
 # repo publishes no BSP (or has no repodata at all, 404) we still emit the
-# bare target — the cell then runs and its failure is caught rather than
+# bare target. The cell then runs and its failure is caught rather than
 # silently skipped. Any other fetch/decompress error returns 1: unknown, abort.
 feed_boards() {
   local release="$1" channel="$2" target="$3" base primary tmp out rc
