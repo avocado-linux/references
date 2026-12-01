@@ -31,6 +31,10 @@ export WIFI_STATION_VAR_CONF="$work/var.conf"
 export WIFI_STATION_ETC_CONF="$work/etc.conf"
 export WIFI_STATION_WPA_SUPPLICANT="$work/wpa_supplicant"
 
+# The shape scripts/provision-wifi.sh writes: hex SSID, 64-hex key.
+good_var() {
+  printf 'ctrl_interface=DIR=/run/wpa_supplicant GROUP=0\nupdate_config=0\nnetwork={\n\tssid=686f6d65\n\tpsk=%s\n\tkey_mgmt=WPA-PSK\n}\n' "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" >"$WIFI_STATION_VAR_CONF"
+}
 placeholders() {
   printf '# YOUR_ in a comment is ignored\ncountry=YOUR_COUNTRY_CODE\nnetwork={\n\tssid="YOUR_SSID"\n\tpsk="YOUR_PASSPHRASE"\n}\n' >"$WIFI_STATION_ETC_CONF"
 }
@@ -47,7 +51,7 @@ run() { # <mode> -> sets $rc, $out, $err
 
 # /var config present: it wins, even over an overlay with placeholders.
 placeholders
-printf 'network={\n}\n' >"$WIFI_STATION_VAR_CONF"
+good_var
 run check
 if [[ $rc -eq 0 ]]; then ok "a /var config passes the check, even with overlay placeholders"; else bad "check failed with a /var config (rc=$rc): $err"; fi
 run start
@@ -79,7 +83,7 @@ if grep -q -- "-c$WIFI_STATION_ETC_CONF -Dnl80211 -iwlan0" <<<"$out"; then ok "s
 filled
 : >"$WIFI_STATION_VAR_CONF"
 run check
-if [[ $rc -eq 0 ]] && grep -q "empty or has no network block" <<<"$err"; then ok "an empty /var config is reported and the overlay config passes"; else bad "empty /var config handling is wrong (rc=$rc): $err"; fi
+if [[ $rc -eq 0 ]] && grep -q "empty or incomplete" <<<"$err"; then ok "an empty /var config is reported and the overlay config passes"; else bad "empty /var config handling is wrong (rc=$rc): $err"; fi
 run start
 if grep -q -- "-c$WIFI_STATION_ETC_CONF " <<<"$out"; then ok "start skips an empty /var config and uses the overlay config"; else bad "start used an empty /var config: $out"; fi
 
@@ -87,8 +91,22 @@ if grep -q -- "-c$WIFI_STATION_ETC_CONF " <<<"$out"; then ok "start skips an emp
 placeholders
 printf 'ctrl_interface=DIR=/run/wpa_supplicant\n' >"$WIFI_STATION_VAR_CONF"
 run check
-if [[ $rc -eq 1 ]] && grep -q "empty or has no network block" <<<"$err" && grep -q "country=YOUR_COUNTRY_CODE" <<<"$err"; then ok "a broken /var config with overlay placeholders skips the unit"; else bad "broken /var config handling is wrong (rc=$rc): $err"; fi
+if [[ $rc -eq 1 ]] && grep -q "empty or incomplete" <<<"$err" && grep -q "country=YOUR_COUNTRY_CODE" <<<"$err"; then ok "a broken /var config with overlay placeholders skips the unit"; else bad "broken /var config handling is wrong (rc=$rc): $err"; fi
 rm -f "$WIFI_STATION_VAR_CONF"
+
+# A /var config cut off after the SSID: reported, and the overlay config is used.
+filled
+printf 'network={\n\tssid=686f6d65\n' >"$WIFI_STATION_VAR_CONF"
+run check
+if [[ $rc -eq 0 ]] && grep -q "empty or incomplete" <<<"$err"; then ok "a truncated /var config is reported and the overlay config passes"; else bad "truncated /var config handling is wrong (rc=$rc): $err"; fi
+run start
+if grep -q -- "-c$WIFI_STATION_ETC_CONF " <<<"$out"; then ok "start skips a truncated /var config and uses the overlay config"; else bad "start used a truncated /var config: $out"; fi
+rm -f "$WIFI_STATION_VAR_CONF"
+
+# A real passphrase that contains YOUR_ is not a placeholder and is never logged.
+printf 'country=US\nnetwork={\n\tssid="home-net"\n\tpsk="KEEP_YOUR_SECRETS"\n}\n' >"$WIFI_STATION_ETC_CONF"
+run check
+if [[ $rc -eq 0 ]] && ! grep -q "KEEP_YOUR_SECRETS" <<<"$err"; then ok "a passphrase containing YOUR_ passes and is not logged"; else bad "a passphrase containing YOUR_ was treated as a placeholder (rc=$rc): $err"; fi
 
 # No config at all.
 rm -f "$WIFI_STATION_ETC_CONF"

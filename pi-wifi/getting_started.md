@@ -144,7 +144,7 @@ On the device, this file is readable by every local user, because git does not k
 > country=YOUR_COUNTRY_CODE
 > ```
 >
-> To check before you build, run `grep -nE '^[^#]*YOUR_' overlay/etc/wifi-station/wpa_supplicant.conf`. It must print nothing.
+> To check before you build, run `grep -nE '^[[:space:]]*(country=YOUR_COUNTRY_CODE|ssid="YOUR_SSID"|psk="YOUR_PASSPHRASE")[[:space:]]*$' overlay/etc/wifi-station/wpa_supplicant.conf`. It must print nothing.
 
 ### Build and deploy
 
