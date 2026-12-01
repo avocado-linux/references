@@ -1,0 +1,11 @@
+.avocado/
+.avocado-state
+avocado.lock
+.DS_Store
+wifi.txt
+# Editor swap and backup files of wifi.txt hold the passphrase too.
+.wifi.txt.sw?
+wifi.txt~
+wifi.txt.save
+\#wifi.txt#
+.#wifi.txt

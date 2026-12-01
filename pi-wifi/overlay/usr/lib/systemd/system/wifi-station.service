@@ -1,0 +1,32 @@
+[Unit]
+Description=Wi-Fi station: wpa_supplicant on wlan0
+Documentation=file:/usr/libexec/wifi-station/wifi-station
+RequiresMountsFor=/var/lib/wifi-station
+After=sys-subsystem-net-devices-wlan0.device
+BindsTo=sys-subsystem-net-devices-wlan0.device
+Before=network.target
+Wants=network.target
+# Stop retrying after 5 failed starts in 2 minutes, so a network that refuses
+# the credentials does not restart wpa_supplicant forever.
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# Skip the unit, with a message in the journal, when there is no usable config
+# in /var and the overlay config still has a YOUR_ placeholder. The message lists each
+# placeholder that is left. A skipped unit is not a failure and does not
+# restart. The /var config, written by scripts/provision-wifi.sh, wins over the
+# overlay config.
+ExecCondition=/usr/libexec/wifi-station/wifi-station check
+ExecStart=/usr/libexec/wifi-station/wifi-station start
+Restart=on-failure
+RestartSec=5
+# networkd starts before the extension merge, so on a cold boot it has not seen
+# this extension's 25-wlan0.network and leaves wlan0 unmanaged. The merge hook
+# runs before D-Bus is up, so a reload there fails; this unit starts later, once
+# the bus answers. The leading "-" keeps a reload failure from failing the unit.
+ExecStartPost=-/usr/bin/networkctl reload
+
+[Install]
+WantedBy=multi-user.target
