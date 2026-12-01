@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Host test for scripts/provision-wifi.sh. A stand-in `ssh` on the path records what the script
 # would send to the device, so the derived config can be checked without a device.
+# The device-side commands (mkdir, chmod, mv, stat and the checks) do not run here.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,7 +30,7 @@ export PATH="$work/bin:$PATH" SENT="$work/sent"
 
 run() { # <input file contents as printf format> -> sets $rc, $err; the config lands in $SENT
   rm -f "$SENT"
-  # shellcheck disable=SC2059 # the argument is a printf format on purpose: it carries \r and \f
+  # shellcheck disable=SC2059 # the argument is a printf format on purpose: it holds \r and \f
   printf "$1" >"$work/wifi.txt"
   set +e
   (cd "$work" && "$script" root@unit wifi.txt >"$work/out" 2>"$work/err")

@@ -1,0 +1,56 @@
+#!/bin/sh
+# Start wpa_supplicant on wlan0 with one of two configs:
+#
+# 1. /var/lib/wifi-station/wpa_supplicant.conf, written over SSH by
+#    scripts/provision-wifi.sh. It is not in the image and it wins.
+# 2. /etc/wifi-station/wpa_supplicant.conf, built into the extension from the
+#    overlay. It is used only when there is no /var config.
+#
+# Usage: wifi-station check | start
+#   check  exit 0 when a usable config exists. Exit 1, with a message, when
+#          there is no usable /var config and the overlay config still has a
+#          YOUR_ placeholder. wifi-station.service runs it as ExecCondition.
+#   start  exec wpa_supplicant with the chosen config.
+#
+# A /var config is usable when it is not empty and has a network block. An
+# empty or broken one (a full /var, a bad hand edit) is reported and skipped,
+# so the unit falls back to the overlay instead of restarting wpa_supplicant
+# on a config it cannot read.
+set -u
+
+VAR_CONF="${WIFI_STATION_VAR_CONF:-/var/lib/wifi-station/wpa_supplicant.conf}"
+ETC_CONF="${WIFI_STATION_ETC_CONF:-/etc/wifi-station/wpa_supplicant.conf}"
+WPA_SUPPLICANT="${WIFI_STATION_WPA_SUPPLICANT:-/usr/sbin/wpa_supplicant}"
+
+var_usable() {
+	[ -s "$VAR_CONF" ] && grep -q '^network=' "$VAR_CONF"
+}
+
+case "${1:-}" in
+check)
+	var_usable && exit 0
+	if [ -e "$VAR_CONF" ]; then
+		echo "wifi-station: $VAR_CONF is empty or has no network block. Run scripts/provision-wifi.sh again. Trying the overlay config." >&2
+	fi
+	if [ ! -f "$ETC_CONF" ]; then
+		echo "wifi-station: no config. Run scripts/provision-wifi.sh, or add $ETC_CONF to the overlay and rebuild." >&2
+		exit 1
+	fi
+	if grep -Eq '^[^#]*YOUR_' "$ETC_CONF"; then
+		echo "wifi-station: no credentials. Run scripts/provision-wifi.sh, or replace these placeholders in $ETC_CONF and rebuild:" >&2
+		grep -E '^[^#]*YOUR_' "$ETC_CONF" | sed 's/^[[:space:]]*//' >&2
+		exit 1
+	fi
+	exit 0
+	;;
+start)
+	conf="$ETC_CONF"
+	var_usable && conf="$VAR_CONF"
+	echo "wifi-station: using $conf"
+	exec "$WPA_SUPPLICANT" -c"$conf" -Dnl80211 -iwlan0
+	;;
+*)
+	echo "usage: $0 check | start" >&2
+	exit 2
+	;;
+esac

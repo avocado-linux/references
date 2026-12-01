@@ -1,18 +1,23 @@
-cli_requirement: ">=0.41.0"
+cli_requirement: ">=1.1.0"
 
-default_target: "raspberrypi5"
+default_target: "raspberrypi4"
 
 supported_targets:
+  - raspberrypi0-2w
+  - raspberrypi4
   - raspberrypi5
 
 ##
 ## Distribution
 ##
 
-# Wi-Fi support for the Pi 5's onboard radio is in the 2026 release.
+# The Pi 4 and Pi 5 use 2026. The Pi Zero 2 W is not in the 2026 feed yet, so
+# it stays on 2024 (the target-raspberrypi0-2w override).
 distro:
   release: 2026
-  channel: next
+  channel: edge
+  target-raspberrypi0-2w:
+    release: 2024
 
 ##
 ## Runtimes
@@ -48,19 +53,19 @@ extensions:
       type: package
       version: "*"
 
-  # wpa_supplicant and a unit that reads its credentials from /var. The
-  # credentials are never part of the extension: the unit stays inactive until
-  # provisioning writes the config (see getting_started.md). The radio's
-  # drivers, firmware and regulatory database are not repeated here: the
-  # avocado-bsp extension above already carries kernel-module-brcmfmac,
-  # -brcmfmac-wcc, -brcmutil, -cfg80211 and -rfkill, the rpidistro firmware and
-  # wireless-regdb-static, and loads them with a udev trigger when it merges.
+  # wpa_supplicant, a unit that starts it on boot and an overlay config with
+  # placeholders. The unit uses /var/lib/wifi-station/wpa_supplicant.conf
+  # when scripts/provision-wifi.sh has written it over SSH, and the overlay
+  # config otherwise (replace its YOUR_ values before you build). The
+  # avocado-bsp extension above already ships kernel-module-brcmfmac,
+  # -brcmfmac-wcc, -brcmutil, -cfg80211 and -rfkill and the rpidistro firmware
+  # for the board's radio, and loads them with a udev trigger when it merges.
   wifi-station:
     types:
       - sysext
       - confext
     version: "0.1.0"
-    summary: "Wi-Fi station whose credentials are provisioned into /var"
+    summary: "Wi-Fi station on wlan0 with credentials from /var or the overlay"
     overlay: overlay
     enable_services:
       - wifi-station.service
@@ -75,6 +80,10 @@ extensions:
     packages:
       wpa-supplicant: "*"
       iw: "*"
+      # regulatory.db for cfg80211. Without it the radio stays on the world
+      # domain and the kernel logs a failed firmware load at boot. The Pi 4
+      # and Pi 5 BSPs already ship it; the Pi Zero 2 W BSP does not.
+      wireless-regdb-static: "*"
 
 ##
 ## Images
