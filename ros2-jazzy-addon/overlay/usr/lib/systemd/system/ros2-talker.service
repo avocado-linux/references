@@ -2,8 +2,8 @@
 Description=ROS 2 Jazzy demo talker
 # Avocado disables systemd-networkd-wait-online.service, so
 # network-online.target alone does not wait for a link. This extension's
-# overlay ships the wants link under
-# etc/systemd/system/network-online.target.wants/ to turn it back on.
+# overlay turns it back on with the drop-in
+# etc/systemd/system/network-online.target.d/10-wait-online.conf.
 Wants=network-online.target
 After=network-online.target
 
