@@ -12,7 +12,10 @@ Environment=AMENT_PREFIX_PATH=/opt/ros/jazzy
 Environment=LD_LIBRARY_PATH=/opt/ros/jazzy/lib
 Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 Environment=ROS_DOMAIN_ID=0
-Environment=HOME=/root
+# / is read-only, so the ROS log directory goes on the writable /var;
+# systemd creates it through LogsDirectory=.
+Environment=ROS_LOG_DIR=/var/log/ros2-talker
+LogsDirectory=ros2-talker
 ExecStart=/opt/ros/jazzy/lib/demo_nodes_cpp/talker
 Restart=on-failure
 RestartSec=3
