@@ -66,6 +66,10 @@ extensions:
     overlay: overlay
     enable_services:
       - ros2-talker.service
+    on_merge:
+      - systemctl restart --no-block ros2-talker.service
+    on_unmerge:
+      - systemctl stop ros2-talker.service
     packages:
       demo-nodes-cpp: "*"
       rmw-fastrtps-cpp: "*"
