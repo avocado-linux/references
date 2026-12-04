@@ -16,6 +16,6 @@ A reference runtime that runs ROS 2 Jazzy on a Raspberry Pi 5 from the published
 - Install `demo-nodes-cpp` and `rmw-fastrtps-cpp` from the add-on into a `ros2-demo` extension
 - Start the demo `talker` node at boot with a systemd unit, so it publishes on `/chatter`
 
-The add-on is published for `raspberrypi5` on the `edge` channel only. On 2026-12-02 no Jetson target publishes `ros2-jazzy` in any channel, so this reference does not support them. For a target without the add-on, start from the [ROS 2 on Avocado guide](https://docs.peridio.com/developer-reference/ros2-on-avocado).
+The add-on is published for `raspberrypi5` on the `edge` channel only. On 2026-12-02 no Jetson target publishes `ros2-jazzy` in any channel, so this reference does not support them. For a target without the add-on, start from the [ROS 2 on Avocado guide](https://docs.peridio.com/field-notes/2026/09/10/native-ros2-humble-avocado).
 
 This reference has been built but not yet booted on a device.

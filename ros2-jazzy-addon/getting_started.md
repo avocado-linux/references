@@ -7,11 +7,11 @@ This guide builds a runtime for a Raspberry Pi 5 that runs the ROS 2 Jazzy `talk
 ## Prerequisites
 
 - macOS or Linux. On macOS, the Avocado CLI starts its own helper VM (avocado-vm) for the SDK. On Linux, Docker must be installed and running.
-- Avocado CLI 1.2.0 or later. See the [Avocado CLI](https://docs.peridio.com/guides/avocado-cli/overview) docs.
+- Avocado CLI 1.2.0 or later. See the [Avocado CLI](https://docs.peridio.com/developer-reference/avocado-cli/overview) docs.
 - A Raspberry Pi 5, a microSD card (8 GB or larger) and an SD card reader
 - A network link for the device, such as Ethernet, to reach it over SSH
 - The 2026 release on the `edge` channel. The add-on repository for `raspberrypi5` is published there only, and `avocado.yaml` already selects it with `distro.release: 2026` and `distro.channel: edge`.
-- Only `raspberrypi5` supports this reference. As of 2026-12-02 no Jetson target publishes `ros2-jazzy`; for those targets follow the [ROS 2 on Avocado guide](https://docs.peridio.com/developer-reference/ros2-on-avocado).
+- Only `raspberrypi5` supports this reference. As of 2026-12-02 no Jetson target publishes `ros2-jazzy`; for those targets follow the [ROS 2 on Avocado guide](https://docs.peridio.com/field-notes/2026/09/10/native-ros2-humble-avocado).
 
 ## Initialize
 
