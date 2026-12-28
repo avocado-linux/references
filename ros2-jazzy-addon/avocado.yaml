@@ -1,0 +1,115 @@
+cli_requirement: ">=1.2.0"
+
+default_target: "raspberrypi5"
+
+supported_targets:
+  - raspberrypi5
+
+##
+## Distribution
+##
+
+# feeds enables the ros2-jazzy add-on that the distro feed publishes for the
+# target: its repository is target/raspberrypi5-ros2-jazzy and its SDK
+# repository is sdk/raspberrypi5-ros2-jazzy. The 2026 edge channel lists both
+# for raspberrypi5.
+distro:
+  release: 2026
+  channel: edge
+  feeds:
+    - ros2-jazzy
+
+##
+## Runtimes
+##
+
+runtimes:
+  dev:
+    extensions:
+      - avocado-ext-dev
+      - avocado-ext-sshd-dev
+      - avocado-bsp-{{ avocado.target.board }}
+      - ros2-demo
+    packages:
+      avocado-runtime: "*"
+
+##
+## Extensions
+##
+
+extensions:
+  avocado-ext-dev:
+    source:
+      type: package
+      version: "*"
+
+  avocado-ext-sshd-dev:
+    source:
+      type: package
+      version: "*"
+
+  avocado-bsp-{{ avocado.target.board }}:
+    source:
+      type: package
+      version: "*"
+
+  # The demo node and its RMW, both from the ros2-jazzy add-on. The
+  # demo-nodes-cpp package ships /opt/ros/jazzy/lib/demo_nodes_cpp/talker,
+  # which ros2-talker.service starts on boot. rmw-fastrtps-cpp is named
+  # explicitly so the middleware the unit selects is in the image.
+  ros2-demo:
+    types:
+      - sysext
+      - confext
+    version: "0.1.0"
+    summary: "ROS 2 Jazzy talker demo node run by systemd"
+    overlay: overlay
+    enable_services:
+      - ros2-talker.service
+    on_merge:
+      - systemctl restart --no-block ros2-talker.service
+    on_unmerge:
+      - systemctl stop ros2-talker.service
+    packages:
+      demo-nodes-cpp: "*"
+      rmw-fastrtps-cpp: "*"
+
+##
+## Images
+##
+
+rootfs:
+  permissions: dev
+
+initramfs:
+  permissions: dev
+
+##
+## Permissions
+##
+
+# NOT FOR PRODUCTION: the `dev` profile sets an empty root password and is
+# referenced by rootfs/initramfs above. Define additional profiles with real
+# users, groups, and hashed passwords, then point rootfs/initramfs at them via
+# `permissions: <name>`.
+permissions:
+  dev:
+    users:
+      root:
+        password: ""
+
+##
+## SDK
+##
+
+sdk:
+  image: "docker.io/avocadolinux/sdk:{{ config.distro.release }}"
+
+  container_args:
+    - --privileged
+    - --network=host
+    - -v /dev:/dev
+    - -v /sys:/sys
+
+  packages:
+    avocado-sdk-toolchain: "*"
